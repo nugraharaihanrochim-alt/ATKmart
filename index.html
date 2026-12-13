@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <!-- =====================================================
+       FILE      : index.html
+       FUNGSI    : Struktur / kerangka halaman toko
+       CATATAN   : Nama toko, nomor WA, dll. diubah di js/config.js
+                   Daftar produk diubah di js/produk.js
+                   Warna & tampilan diubah di css/style.css
+       ===================================================== -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Toko ATK</title>
+  <meta name="description" content="Toko alat tulis kantor lengkap: buku, pulpen, kertas, dan perlengkapan kantor.">
+
+  <!-- [FONT] Ganti font di sini (dan di css/style.css bagian :root) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <!-- [CSS] File tampilan -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- =====================================================
+       BAGIAN 1 : HEADER (logo, pencarian, tombol keranjang)
+       ===================================================== -->
+  <header class="header">
+    <div class="wadah header__isi">
+      <a href="#atas" class="logo" data-konfig="namaToko">Toko ATK</a>
+
+      <!-- Kolom pencarian -->
+      <label class="cari">
+        <span class="sr-only">Cari produk</span>
+        <input type="search" id="inputCari" placeholder="Cari pulpen, buku, kertas...">
+      </label>
+
+      <!-- Tombol akun: "Masuk" jika belum login, email + "Keluar" jika sudah login -->
+      <div class="akun">
+        <button type="button" class="tombol-akun" id="tombolMasuk">Masuk</button>
+        <span class="akun__email" id="infoPengguna" hidden></span>
+        <button type="button" class="tombol-akun" id="tombolKeluar" hidden>Keluar</button>
+      </div>
+
+      <!-- Tombol buka keranjang -->
+      <button class="tombol-keranjang" id="tombolKeranjang" aria-label="Buka keranjang belanja">
+        Keranjang <span class="badge" id="jumlahKeranjang">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="atas">
+
+    <!-- =====================================================
+         BAGIAN 2 : HERO (banner utama paling atas)
+         ===================================================== -->
+    <section class="hero">
+      <div class="wadah hero__isi">
+        <div class="hero__teks">
+          <h1>Perlengkapan tulis untuk sekolah, kantor, dan usaha Anda.</h1>
+          <p data-konfig="tagline">Lengkap, rapi, dan dikirim cepat.</p>
+          <a href="#produk" class="tombol tombol--utama">Lihat produk</a>
+        </div>
+
+        <!-- Kertas catatan kuning (teks promo) -->
+        <aside class="catatan" aria-label="Info grosir">
+          <strong>Beli banyak?</strong>
+          <p>Hubungi kami lewat WhatsApp untuk harga grosir.</p>
+          <a href="#" id="linkGrosir" target="_blank" rel="noopener">Chat sekarang</a>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         BAGIAN 3 : DAFTAR PRODUK (filter + urutkan + grid)
+         ===================================================== -->
+    <section class="produk" id="produk">
+      <div class="wadah">
+        <div class="produk__atas">
+          <h2>Semua produk</h2>
+
+          <!-- Urutkan produk -->
+          <label class="urut">
+            Urutkan
+            <select id="pilihUrut">
+              <option value="default">Bawaan</option>
+              <option value="murah">Harga terendah</option>
+              <option value="mahal">Harga tertinggi</option>
+              <option value="nama">Nama A-Z</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Tombol filter kategori (diisi otomatis oleh JavaScript) -->
+        <div class="kategori" id="daftarKategori" role="group" aria-label="Filter kategori"></div>
+
+        <!-- Kartu produk (diisi otomatis oleh JavaScript) -->
+        <div class="grid" id="gridProduk"></div>
+
+        <!-- Pesan jika produk tidak ditemukan -->
+        <p class="kosong" id="pesanKosong" hidden>Produk tidak ditemukan. Coba kata kunci atau kategori lain.</p>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         BAGIAN 4 : KEUNGGULAN TOKO
+         ===================================================== -->
+    <section class="keunggulan">
+      <div class="wadah keunggulan__grid">
+        <div>
+          <h3>Barang original</h3>
+          <p>Semua produk dari distributor resmi.</p>
+        </div>
+        <div>
+          <h3>Pengiriman cepat</h3>
+          <p>Pesanan diproses di hari yang sama.</p>
+        </div>
+        <div>
+          <h3>Harga grosir</h3>
+          <p>Diskon khusus untuk sekolah dan kantor.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================
+       BAGIAN 5 : FOOTER (alamat & kontak)
+       ===================================================== -->
+  <footer class="footer">
+    <div class="wadah footer__isi">
+      <div>
+        <strong data-konfig="namaToko">Toko ATK</strong>
+        <p data-konfig="alamat"></p>
+      </div>
+      <div>
+        <p data-konfig="jamBuka"></p>
+        <p data-konfig="email"></p>
+      </div>
+    </div>
+    <p class="footer__hak">&copy; <span id="tahun"></span> <span data-konfig="namaToko"></span>. Semua hak dilindungi.</p>
+  </footer>
+
+  <!-- =====================================================
+       BAGIAN 6 : KERANJANG BELANJA (panel samping)
+       ===================================================== -->
+  <div class="tirai" id="tirai" hidden></div>
+
+  <aside class="keranjang" id="panelKeranjang" aria-label="Keranjang belanja" aria-hidden="true">
+    <div class="keranjang__kepala">
+      <h2>Keranjang belanja</h2>
+      <button id="tutupKeranjang" class="tombol-tutup" aria-label="Tutup keranjang">&times;</button>
+    </div>
+
+    <!-- Daftar barang di keranjang (diisi JavaScript) -->
+    <ul class="keranjang__daftar" id="daftarKeranjang"></ul>
+    <p class="kosong" id="keranjangKosong">Keranjang masih kosong. Tambahkan produk dulu.</p>
+
+    <!-- Total + form pemesanan -->
+    <div class="keranjang__bawah" id="bawahKeranjang" hidden>
+      <div class="total">
+        <span>Total</span>
+        <strong id="totalHarga">Rp0</strong>
+      </div>
+
+      <form id="formPesan" novalidate>
+        <label>Nama penerima
+          <input type="text" id="inputNama" required autocomplete="name">
+        </label>
+        <label>Alamat pengiriman
+          <textarea id="inputAlamat" rows="2" required autocomplete="street-address"></textarea>
+        </label>
+        <p class="galat" id="pesanGalat" hidden>Isi nama dan alamat terlebih dahulu.</p>
+        <button type="submit" class="tombol tombol--utama tombol--penuh">Pesan lewat WhatsApp</button>
+        <button type="button" class="tombol-teks" id="kosongkanKeranjang">Kosongkan keranjang</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- =====================================================
+       BAGIAN 7 : JENDELA LOGIN / DAFTAR (popup)
+       ===================================================== -->
+  <div class="modal" id="modalAuth" hidden>
+    <div class="modal__kotak" role="dialog" aria-modal="true" aria-labelledby="judulAuth">
+      <button type="button" class="tombol-tutup modal__tutup" id="tutupAuth" aria-label="Tutup">&times;</button>
+
+      <h2 id="judulAuth">Masuk ke akun</h2>
+
+      <!-- Tab pilihan: Masuk / Daftar -->
+      <div class="tab" role="tablist">
+        <button type="button" role="tab" class="tab__tombol aktif" id="tabMasuk" aria-selected="true">Masuk</button>
+        <button type="button" role="tab" class="tab__tombol" id="tabDaftar" aria-selected="false">Daftar</button>
+      </div>
+
+      <form id="formAuth" novalidate>
+        <label>Email
+          <input type="email" id="authEmail" required autocomplete="email">
+        </label>
+        <label>Kata sandi
+          <input type="password" id="authPassword" required minlength="6" autocomplete="current-password">
+        </label>
+
+        <!-- Hanya muncul di tab Daftar -->
+        <label id="labelPassword2" hidden>Ulangi kata sandi
+          <input type="password" id="authPassword2" autocomplete="new-password">
+        </label>
+
+        <p class="galat" id="authGalat" hidden></p>
+        <p class="info" id="authInfo" hidden></p>
+
+        <button type="submit" class="tombol tombol--utama tombol--penuh" id="authKirim">Masuk</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notifikasi kecil (muncul saat produk ditambahkan) -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- =====================================================
+       [JAVASCRIPT] Urutan file JANGAN diubah:
+       0. Library Supabase (dari internet, wajib online)
+       1. config.js  -> data toko & pengaturan Supabase
+       2. produk.js  -> data produk
+       3. auth.js    -> login / daftar / keluar
+       4. script.js  -> logika website
+       ===================================================== -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/produk.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/script.js"></script>
+</body>
+</html>
