@@ -326,7 +326,58 @@ function buatPesanWhatsApp(nama, alamat) {
   return baris.join("\n");
 }
 
-function kirimPesanan(event) {
+/* Buat id unik untuk pesanan (cadangan jika browser tidak mendukung randomUUID) */
+function buatIdPesanan() {
+  if (window.crypto && typeof window.crypto.randomUUID === "function") {
+    return window.crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+    const r = Math.random() * 16 | 0;
+    return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+
+/* Simpan pesanan ke Supabase (tabel pesanan + item_pesanan).
+   Mengembalikan true jika berhasil, false jika gagal. */
+async function simpanPesananKeDatabase(nama, alamat) {
+  if (!supabaseKlien) return false;
+
+  const idPesanan = buatIdPesanan();
+
+  // 1) Simpan data pesanan
+  const hasilPesanan = await supabaseKlien.from("pesanan").insert({
+    id: idPesanan,
+    email: penggunaAktif ? penggunaAktif.email : null,
+    nama_pemesan: nama,
+    alamat: alamat,
+    total: hitungTotal()
+  });
+  if (hasilPesanan.error) {
+    console.error("Gagal menyimpan pesanan:", hasilPesanan.error);
+    return false;
+  }
+
+  // 2) Simpan barang-barang di dalam pesanan
+  const daftarItem = keranjang.map(function (item) {
+    const p = cariProduk(item.id);
+    return {
+      pesanan_id: idPesanan,
+      produk_id: p.id,
+      nama_barang: p.nama,
+      harga: p.harga,
+      jumlah: item.jumlah
+    };
+  });
+  const hasilItem = await supabaseKlien.from("item_pesanan").insert(daftarItem);
+  if (hasilItem.error) {
+    console.error("Gagal menyimpan item pesanan:", hasilItem.error);
+    return false;
+  }
+
+  return true;
+}
+
+async function kirimPesanan(event) {
   event.preventDefault();
 
   // Jika toko mewajibkan login (lihat config.js), minta pembeli masuk dulu
@@ -346,8 +397,37 @@ function kirimPesanan(event) {
   }
   el.pesanGalat.hidden = true;
 
+  const tombolKirim = el.formPesan.querySelector('button[type="submit"]');
+  tombolKirim.disabled = true;
+  tombolKirim.textContent = "Menyimpan pesanan...";
+
+  // Buka tab WhatsApp lebih dulu agar tidak diblokir browser
+  const jendelaWA = window.open("", "_blank");
+
+  // Siapkan link WhatsApp SEBELUM keranjang dikosongkan
   const url = "https://wa.me/" + KONFIG.whatsapp + "?text=" + encodeURIComponent(buatPesanWhatsApp(nama, alamat));
-  window.open(url, "_blank", "noopener");
+
+  // Simpan ke database Supabase
+  const tersimpan = await simpanPesananKeDatabase(nama, alamat);
+
+  // Arahkan ke WhatsApp (tetap jalan walau database gagal, supaya pesanan tidak hilang)
+  if (jendelaWA) {
+    jendelaWA.location.href = url;
+  } else {
+    window.location.href = url;
+  }
+
+  if (tersimpan) {
+    kosongkanKeranjang();
+    el.formPesan.reset();
+    tutupKeranjang();
+    tampilkanToast("Pesanan tersimpan dan dikirim ke WhatsApp");
+  } else {
+    tampilkanToast("Pesanan dikirim ke WhatsApp, tetapi belum tersimpan di database");
+  }
+
+  tombolKirim.disabled = false;
+  tombolKirim.textContent = "Pesan lewat WhatsApp";
 }
 
 
